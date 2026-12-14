@@ -140,7 +140,7 @@ export const ProcessSection: React.FC = () => {
       <div className="relative z-10 mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-16 lg:mb-24">
           <SectionHeading
-            index="04"
+            index="03"
             eyebrow="Our Construction Process"
             title={"Structured Execution.\nSeamless Delivery."}
             subtitle="A disciplined seven-stage methodology that transforms architectural drawings into durable, inspection-ready structures with clarity at every phase."

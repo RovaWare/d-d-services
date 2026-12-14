@@ -48,7 +48,7 @@ export const CommitmentSection: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
           <div className="lg:col-span-6">
             <SectionHeading
-              index="07"
+              index="06"
               eyebrow="Our Commitment"
               title={"Built on Trust.\nDefined by Quality.\nDelivered with Integrity."}
             />

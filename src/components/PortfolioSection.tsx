@@ -74,7 +74,7 @@ export const PortfolioSection: React.FC<PortfolioSectionProps> = ({ onEnquirePro
       <div className="mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-12">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-12 lg:mb-14">
           <SectionHeading
-            index="05"
+            index="04"
             eyebrow="Project Portfolio"
             title="A Legacy of Diverse Execution."
             subtitle="Eight signature commissions spanning luxury residences, hospitality landmarks, retail showrooms, civic STP infrastructure, townships, eco-tourism, and PEB industrial facilities."

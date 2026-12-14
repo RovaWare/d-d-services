@@ -84,7 +84,7 @@ export const AboutSection: React.FC = () => {
     <section
       id="about"
       ref={sectionRef}
-      className="relative bg-[#F7F7F4] py-24 sm:py-32 lg:py-36 overflow-hidden"
+      className="relative bg-[#F7F7F4] pt-16 sm:pt-24 lg:pt-28 pb-24 sm:pb-32 lg:pb-36 overflow-hidden"
     >
       {/* Subtle vertical architectural datum line */}
       <div

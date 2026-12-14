@@ -5,15 +5,17 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ScrollProgress } from "./components/ScrollProgress";
 import { Navbar } from "./components/Navbar";
 import { Hero } from "./components/Hero";
+import { ElevationStudySection } from "./components/ElevationStudySection";
 import { AboutSection } from "./components/AboutSection";
 import { ExpertiseSection } from "./components/ExpertiseSection";
-import { WhyUsSection } from "./components/WhyUsSection";
+import { SpatialWalkthroughSection } from "./components/SpatialWalkthroughSection";
 import { ProcessSection } from "./components/ProcessSection";
 import { PortfolioSection } from "./components/PortfolioSection";
 import { GallerySection } from "./components/GallerySection";
 import { CommitmentSection } from "./components/CommitmentSection";
 import { ContactSection } from "./components/ContactSection";
 import { Footer } from "./components/Footer";
+import { FloatingActions } from "./components/FloatingActions";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -45,9 +47,12 @@ export function App() {
         <Navbar />
         <main>
           <Hero />
+          <ElevationStudySection />
           <AboutSection />
           <ExpertiseSection />
-          <WhyUsSection />
+          <SpatialWalkthroughSection
+            onEnquireWalkthrough={() => handleEnquireProject("Custom Luxury Residence Walkthrough")}
+          />
           <ProcessSection />
           <PortfolioSection onEnquireProject={handleEnquireProject} />
           <GallerySection />
@@ -55,6 +60,7 @@ export function App() {
           <ContactSection prefillProject={prefillProject} />
         </main>
         <Footer />
+        <FloatingActions />
       </div>
     </MotionConfig>
   );

@@ -6,7 +6,6 @@ import { BrandLogo } from "./BrandLogo";
 const FOOTER_LINKS = [
   { id: "about", label: "About Us" },
   { id: "expertise", label: "Our Expertise" },
-  { id: "why-us", label: "Why D&D" },
   { id: "process", label: "Process" },
   { id: "projects", label: "Portfolio" },
   { id: "gallery", label: "Gallery" },

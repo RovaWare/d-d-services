@@ -2,17 +2,18 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { motion, useReducedMotion } from "framer-motion";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ArrowDown, ArrowRight, Pause, Play } from "lucide-react";
-import { COMPANY, HERO_STAGES } from "../data/companyData";
+import { ArrowDown, Film, Pause, Play, Volume2, VolumeX } from "lucide-react";
+import { HERO_STAGES } from "../data/companyData";
 
 gsap.registerPlugin(ScrollTrigger);
 
 const STAGE_DURATION_MS = 4800;
 const TRANSITION_DURATION_S = 1.65;
-const EASE_OUT: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 export const Hero: React.FC = () => {
   const prefersReduced = useReducedMotion();
+  const [viewMode, setViewMode] = useState<"film" | "stages">("film");
+  const [isMuted, setIsMuted] = useState<boolean>(true);
   const [activeIndex, setActiveIndex] = useState<number>(prefersReduced ? 3 : 0);
   const [prevIndex, setPrevIndex] = useState<number>(prefersReduced ? 3 : 0);
   const [direction, setDirection] = useState<1 | -1>(1);
@@ -22,15 +23,15 @@ export const Hero: React.FC = () => {
   const sectionRef = useRef<HTMLElement | null>(null);
   const stageParallaxRef = useRef<HTMLDivElement | null>(null);
   const pointerLayerRef = useRef<HTMLDivElement | null>(null);
-  const contentRef = useRef<HTMLDivElement | null>(null);
   const activeLayerRef = useRef<HTMLDivElement | null>(null);
   const scanLineRef = useRef<HTMLDivElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const timerRef = useRef<number | null>(null);
 
   const goToStage = useCallback(
     (next: number) => {
       const normalized = (next + HERO_STAGES.length) % HERO_STAGES.length;
-      if (normalized === activeIndex) return;
+      if (viewMode === "stages" && normalized === activeIndex) return;
       setDirection(
         normalized > activeIndex || (activeIndex === HERO_STAGES.length - 1 && normalized === 0)
           ? 1
@@ -38,14 +39,27 @@ export const Hero: React.FC = () => {
       );
       setPrevIndex(activeIndex);
       setActiveIndex(normalized);
+      setViewMode("stages");
       setTransitionKey((k) => k + 1);
     },
-    [activeIndex]
+    [activeIndex, viewMode]
   );
 
-  // Automatic cinematic film sequence
+  // Sync hero background video playback & mute state
   useEffect(() => {
-    if (!isPlaying || prefersReduced) {
+    const video = videoRef.current;
+    if (!video) return;
+    video.muted = isMuted;
+    if (viewMode === "film" && isPlaying) {
+      video.play().catch(() => {});
+    } else {
+      video.pause();
+    }
+  }, [viewMode, isPlaying, isMuted]);
+
+  // Automatic cinematic film sequence (when in 4-stage mode)
+  useEffect(() => {
+    if (viewMode !== "stages" || !isPlaying || prefersReduced) {
       if (timerRef.current) window.clearTimeout(timerRef.current);
       return;
     }
@@ -56,7 +70,7 @@ export const Hero: React.FC = () => {
     return () => {
       if (timerRef.current) window.clearTimeout(timerRef.current);
     };
-  }, [activeIndex, isPlaying, prefersReduced, goToStage]);
+  }, [viewMode, activeIndex, isPlaying, prefersReduced, goToStage]);
 
   // GSAP architectural curtain wipe + luminous scan-line reveal on stage change
   // useLayoutEffect prevents any single-frame flash of the unclipped incoming stage
@@ -150,19 +164,6 @@ export const Hero: React.FC = () => {
           },
         });
       }
-      if (contentRef.current) {
-        gsap.to(contentRef.current, {
-          yPercent: -8,
-          opacity: 0.25,
-          ease: "none",
-          scrollTrigger: {
-            trigger: sectionRef.current,
-            start: "top top",
-            end: "80% top",
-            scrub: true,
-          },
-        });
-      }
     }, sectionRef);
 
     return () => ctx.revert();
@@ -235,6 +236,22 @@ export const Hero: React.FC = () => {
             ))}
           </div>
 
+          {/* Hero Showcase Video Layer (active in Site Film mode) */}
+          <video
+            ref={videoRef}
+            src="/videos/dd-service.mp4"
+            poster={HERO_STAGES[3].image}
+            autoPlay={!prefersReduced}
+            muted={isMuted}
+            loop
+            playsInline
+            preload="auto"
+            aria-label="D&D Services residential showcase film"
+            className={`absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-700 ${
+              viewMode === "film" ? "opacity-100 z-[5]" : "opacity-0 pointer-events-none z-0"
+            }`}
+          />
+
           {/* Luminous architectural reveal scan-line */}
           <div
             ref={scanLineRef}
@@ -253,24 +270,11 @@ export const Hero: React.FC = () => {
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-10 transition-opacity duration-1000"
-        style={{ opacity: currentStage.blueprintOpacity }}
+        style={{ opacity: viewMode === "film" ? 0.14 : currentStage.blueprintOpacity }}
       >
         <div className="absolute inset-0 arch-grid-dark" />
-        {/* Architectural datum lines on right side */}
-        <div className="hidden md:block absolute right-10 top-[22%] bottom-[24%] w-px bg-white/25">
-          <span className="absolute -top-2 right-3 font-mono text-[9px] tracking-[0.2em] text-[#D7A94B]/90">
-            EL +14.40M
-          </span>
-          <span className="absolute top-1/3 right-3 font-mono text-[9px] tracking-[0.2em] text-white/60">
-            EL +09.60M
-          </span>
-          <span className="absolute top-2/3 right-3 font-mono text-[9px] tracking-[0.2em] text-white/60">
-            EL +04.80M
-          </span>
-          <span className="absolute -bottom-2 right-3 font-mono text-[9px] tracking-[0.2em] text-[#D7A94B]/90">
-            EL ±00.00M
-          </span>
-        </div>
+        {/* Architectural datum line on right side */}
+        <div className="hidden md:block absolute right-10 top-[22%] bottom-[24%] w-px bg-white/25" />
         {/* Corner crosshair ticks */}
         <svg
           className="hidden sm:block absolute left-8 top-28 w-5 h-5 text-[#D7A94B]/70"
@@ -288,150 +292,80 @@ export const Hero: React.FC = () => {
         </svg>
       </div>
 
-      {/* Directional Readability Scrims (preserves crisp building visibility on the right) */}
+      {/* Subtle Edge Vignettes for Navbar & Bottom Rail */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-10"
-        style={{
-          background:
-            "linear-gradient(98deg, rgba(10,24,48,0.92) 0%, rgba(10,24,48,0.78) 38%, rgba(10,24,48,0.28) 68%, rgba(10,24,48,0.14) 100%)",
-        }}
+        className="pointer-events-none absolute inset-x-0 top-0 h-32 z-10 bg-gradient-to-b from-[#0A1830]/65 to-transparent"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-56 z-10 bg-gradient-to-t from-[#0A1830]/92 via-[#0A1830]/45 to-transparent"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-36 z-10 bg-gradient-to-t from-[#0A1830]/80 via-[#0A1830]/35 to-transparent"
       />
 
-      {/* Top spacer for fixed navbar */}
-      <div className="h-24 sm:h-28 shrink-0" />
+      {/* Spacer keeping bottom control rail anchored */}
+      <div className="flex-1" />
 
-      {/* Main Hero Editorial Content */}
-      <div
-        ref={contentRef}
-        className="relative z-20 mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-12 py-8 sm:py-12 will-change-transform"
-      >
-        <div className="max-w-[740px]">
-          {/* Eyebrow */}
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.15, ease: EASE_OUT }}
-            className="inline-flex items-center gap-3.5 mb-6"
-          >
-            <span className="h-[1.5px] w-10 bg-[#E66B13]" />
-            <span className="font-sans text-[11px] sm:text-[12px] font-semibold tracking-[0.34em] uppercase text-[#D7A94B]">
-              {COMPANY.name}
-            </span>
-          </motion.div>
-
-          {/* Monumental Editorial Display Heading */}
-          <h1 className="font-serif text-[2.65rem] sm:text-[3.8rem] md:text-[4.5rem] xl:text-[5.25rem] font-medium leading-[1.02] tracking-[-0.02em] text-[#F7F7F4]">
-            {[
-              { text: "Precision in Execution.", italic: false },
-              { text: "Excellence in Engineering.", italic: false },
-              { text: "Built to Last.", italic: true },
-            ].map((line, idx) => (
-              <span key={line.text} className="block overflow-hidden pb-1.5">
-                <motion.span
-                  className={`block ${
-                    line.italic ? "italic font-normal text-[#E6C67C]" : ""
-                  }`}
-                  initial={{ y: "108%", opacity: 0 }}
-                  animate={{ y: "0%", opacity: 1 }}
-                  transition={{
-                    duration: 0.9,
-                    delay: 0.28 + idx * 0.14,
-                    ease: EASE_OUT,
-                  }}
-                >
-                  {line.text}
-                </motion.span>
-              </span>
-            ))}
-          </h1>
-
-          {/* Sectors & Location */}
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.78, ease: EASE_OUT }}
-            className="mt-7 space-y-2"
-          >
-            <p className="text-[13px] sm:text-[14px] font-medium tracking-[0.14em] uppercase text-[#F7F7F4]/92">
-              {COMPANY.sectors}
-            </p>
-            <p className="font-mono text-[11px] sm:text-[12px] tracking-[0.12em] text-[#F7F7F4]/68">
-              {COMPANY.experienceLine}
-            </p>
-          </motion.div>
-
-          {/* Primary & Secondary CTAs */}
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.95, ease: EASE_OUT }}
-            className="mt-9 flex flex-col sm:flex-row items-stretch sm:items-center gap-4"
-          >
-            <a
-              href="#projects"
-              onClick={(e) => {
-                e.preventDefault();
-                scrollTo("projects");
-              }}
-              className="btn-sweep btn-sweep-orange group inline-flex items-center justify-center gap-3 bg-[#E66B13] px-7 py-4 text-[11px] sm:text-[12px] font-semibold tracking-[0.22em] uppercase text-white"
-            >
-              Explore Our Projects
-              <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
-            </a>
-
-            <a
-              href="#contact"
-              onClick={(e) => {
-                e.preventDefault();
-                scrollTo("contact");
-              }}
-              className="btn-sweep btn-sweep-light inline-flex items-center justify-center gap-3 border border-white/35 bg-white/[0.03] px-7 py-4 text-[11px] sm:text-[12px] font-semibold tracking-[0.22em] uppercase text-white hover:text-[#102448] transition-colors duration-300"
-            >
-              Discuss Your Project
-            </a>
-          </motion.div>
-        </div>
-      </div>
-
-      {/* Bottom Interactive Architectural Stage Rail */}
+      {/* Bottom Interactive Visual Stage Rail (icon & bar controls only, no hero text) */}
       <div className="relative z-20 mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-12 pb-6 sm:pb-8">
-        <div className="border-t border-white/15 pt-5 flex flex-col lg:flex-row lg:items-end justify-between gap-5">
-          {/* Active Stage Readout + Controls */}
-          <div className="flex items-start sm:items-center gap-4">
+        <div className="border-t border-white/15 pt-5 flex items-center justify-between gap-5">
+          {/* Playback + Sound / Film Icon Controls */}
+          <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setIsPlaying((p) => !p)}
-              aria-label={isPlaying ? "Pause architectural sequence" : "Play architectural sequence"}
+              aria-label={isPlaying ? "Pause showcase" : "Play showcase"}
               className="shrink-0 inline-flex items-center justify-center w-9 h-9 border border-white/25 text-white/85 hover:border-[#E66B13] hover:text-[#E66B13] transition-colors"
             >
               {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 ml-0.5" />}
             </button>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2.5">
-                <span className="font-mono text-[10px] tracking-[0.22em] uppercase text-[#E66B13]">
-                  Stage {currentStage.code} / 04
-                </span>
-                <span className="h-px w-4 bg-white/25" />
-                <span className="font-sans text-[11px] font-semibold tracking-[0.18em] uppercase text-[#F7F7F4]">
-                  {currentStage.phase}
-                </span>
-              </div>
-              <p className="mt-1 text-[12px] text-white/62 truncate max-w-[380px]">
-                {currentStage.caption}
-              </p>
-            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (viewMode !== "film") {
+                  setViewMode("film");
+                  setIsPlaying(true);
+                } else {
+                  setIsMuted((m) => !m);
+                }
+              }}
+              aria-label={
+                viewMode === "film"
+                  ? isMuted
+                    ? "Unmute hero video"
+                    : "Mute hero video"
+                  : "Switch back to hero film"
+              }
+              title={
+                viewMode === "film"
+                  ? isMuted
+                    ? "Unmute video audio"
+                    : "Mute video audio"
+                  : "Switch to Site Film"
+              }
+              className={`shrink-0 inline-flex items-center justify-center w-9 h-9 border transition-colors ${
+                viewMode === "film"
+                  ? "border-[#E66B13]/80 bg-[#E66B13]/15 text-[#F7F7F4] hover:bg-[#E66B13]/25"
+                  : "border-white/25 text-white/75 hover:border-[#E66B13] hover:text-[#E66B13]"
+              }`}
+            >
+              {viewMode === "film" ? (
+                isMuted ? (
+                  <VolumeX className="w-3.5 h-3.5 text-[#E66B13]" />
+                ) : (
+                  <Volume2 className="w-3.5 h-3.5 text-[#D7A94B]" />
+                )
+              ) : (
+                <Film className="w-3.5 h-3.5 text-[#E66B13]" />
+              )}
+            </button>
           </div>
 
-          {/* 4-Stage Interactive Scrubber */}
-          <div className="grid grid-cols-4 gap-2.5 sm:gap-4 w-full lg:w-auto lg:min-w-[460px]">
+          {/* 4-Stage Visual Scrubber Bars */}
+          <div className="grid grid-cols-4 gap-2.5 sm:gap-4 w-full max-w-[360px] lg:min-w-[420px]">
             {HERO_STAGES.map((stage, idx) => {
-              const isActive = idx === activeIndex;
-              const isCompleted = idx < activeIndex;
+              const isActive = viewMode === "stages" && idx === activeIndex;
+              const isCompleted = viewMode === "stages" && idx < activeIndex;
               return (
                 <button
                   key={stage.id}
@@ -439,10 +373,11 @@ export const Hero: React.FC = () => {
                   onClick={() => {
                     goToStage(idx);
                   }}
+                  aria-label={`Stage ${stage.code}`}
                   aria-current={isActive ? "step" : undefined}
-                  className="group text-left focus:outline-none"
+                  className="group py-2 focus:outline-none"
                 >
-                  <div className="relative h-[2px] w-full bg-white/20 overflow-hidden mb-2">
+                  <div className="relative h-[3px] w-full bg-white/25 overflow-hidden group-hover:bg-white/40 transition-colors">
                     {isCompleted && (
                       <div className="absolute inset-0 bg-[#D7A94B]/80" />
                     )}
@@ -459,37 +394,20 @@ export const Hero: React.FC = () => {
                       />
                     )}
                   </div>
-                  <div className="flex items-baseline gap-1.5">
-                    <span
-                      className={`font-mono text-[10px] tracking-[0.12em] transition-colors ${
-                        isActive ? "text-[#E66B13]" : "text-white/45 group-hover:text-white/75"
-                      }`}
-                    >
-                      {stage.code}
-                    </span>
-                    <span
-                      className={`text-[10px] sm:text-[11px] font-medium tracking-[0.12em] uppercase truncate transition-colors ${
-                        isActive ? "text-white" : "text-white/55 group-hover:text-white/85"
-                      }`}
-                    >
-                      {stage.label}
-                    </span>
-                  </div>
                 </button>
               );
             })}
           </div>
 
-          {/* Scroll Cue */}
+          {/* Icon-only Scroll Cue */}
           <button
             type="button"
             onClick={() => scrollTo("about")}
             aria-label="Scroll to About section"
-            className="hidden xl:inline-flex items-center gap-2 font-mono text-[10px] tracking-[0.24em] uppercase text-white/55 hover:text-[#D7A94B] transition-colors"
+            className="inline-flex items-center justify-center w-9 h-9 border border-white/20 text-white/70 hover:border-[#D7A94B] hover:text-[#D7A94B] transition-colors"
           >
-            Scroll
             <motion.span
-              animate={prefersReduced ? undefined : { y: [0, 4, 0] }}
+              animate={prefersReduced ? undefined : { y: [0, 3, 0] }}
               transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
             >
               <ArrowDown className="w-3.5 h-3.5" />
